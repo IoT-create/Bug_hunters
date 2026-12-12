@@ -16,3 +16,9 @@ def test_sans_note_de_rattrapage_conserve_la_note_de_session_1(note_s1):
 )
 def test_la_meilleure_des_deux_notes_est_retenue(note_s1, note_r, attendu):
     assert note_apres_rattrapage(note_s1, note_r) == attendu
+
+
+@pytest.mark.parametrize("note_s1", [10, 12, 19.99])
+def test_rattrapage_refuse_si_session_1_deja_validee(note_s1):
+    with pytest.raises(ValueError):
+        note_apres_rattrapage(note_s1, 12)
