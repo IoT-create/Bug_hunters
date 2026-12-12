@@ -1,0 +1,553 @@
+﻿================================================================================
+RAPPORT D'ANOMALIES - PROJET GESTNOTES
+UE INF1327 - TP1 Tests unitaires - Assurance qualite et test de logiciel
+================================================================================
+
+Date            : 12/12/2026
+Version testee  : commit a4fb5dc (branche main)
+Environnement   : Python 3.13.0, pytest 9.2.0, pytest-cov 4.x
+Perimetre       : regles R1 a R9 du cahier des charges
+Methode         : tests unitaires pytest, classes d'equivalence, valeurs limites,
+                  tests de contrat (ValueError), demarche TDD pour R9
+
+--------------------------------------------------------------------------------
+1. SYNTHESE
+--------------------------------------------------------------------------------
+
+Resultat global : 137 tests collectes, 110 passes, 27 echoues.
+Les 27 echecs se regroupent en 10 anomalies distinctes.
+Aucun fichier de gestnotes/ n'a ete corrige : les tests documentent les defauts.
+
+Repartition par severite :
+  - Critique : 3 anomalies (ANO-01, ANO-03, ANO-07)
+  - Majeure  : 6 anomalies (ANO-02, ANO-04, ANO-06, ANO-08, ANO-09, ANO-10)
+  - Mineure  : 1 anomalie  (ANO-05)
+
+Tableau de synthese :
+
+  ID      Regle  Severite  Anomalie courte                            Tests KO
+  ------  -----  --------  -----------------------------------------  --------
+  ANO-01  R1     Critique  Borne superieure 20 exclue                3
+  ANO-02  R2     Majeure   Listes vides -> ZeroDivisionError          3
+  ANO-03  R2     Critique  Longueurs differentes -> troncature muette 3
+  ANO-04  R2     Majeure   Coefficient non numerique / NaN accepte    3
+  ANO-05  R2     Mineure   Entrees None -> TypeError au lieu de VE   2
+  ANO-06  R3     Majeure   Mention a 12 : "Passable" au lieu de
+                          "Assez bien"                               1
+  ANO-07  R4     Critique  Matricule non ancre (prefixe accepte)     4
+  ANO-08  R4     Majeure   Nom compose uniquement d'espaces accepte   4
+  ANO-09  R5     Majeure   Note 5 traitee comme eliminatoire          1
+  ANO-10  R7     Majeure   Ex aequo : rangs 1,2,3,4 au lieu de 1,2,2,4 3
+  ------  -----  --------  -----------------------------------------  --------
+  TOTAL                                                              27
+
+--------------------------------------------------------------------------------
+2. DETAIL DES ANOMALIES
+--------------------------------------------------------------------------------
+
+================================================================================
+ANO-01 - La borne superieure de validation d'une note est exclue
+================================================================================
+
+Regle        : R1 - Validation d'une note
+Severite     : Critique
+Localisation : tp1_gestnotes/gestnotes/notes.py:15
+Test(s)      : tests/test_r1.py::test_note_valide_est_renvoyee_telle_quelle[vingt]
+               tests/test_r1.py::test_note_valide_est_renvoyee_telle_quelle[vingt_decimal]
+               tests/test_r2.py::test_moyenne_ponderee_accepte_une_note_de_20
+
+Description
+  Une note doit etre comprise entre 0 et 20, bornes incluses. Le code utilise
+  une comparaison stricte sur la borne haute, donc 20 et 20.0 sont refuses.
+
+Reproduction
+  >>> valider_note(20)
+  ValueError: Note hors limites : 20
+  >>> valider_note(20.0)
+  ValueError: Note hors limites : 20.0
+
+Attendu
+  valider_note(20) renvoie 20.
+  valider_note(20.0) renvoie 20.0.
+
+Obtenu
+  ValueError "Note hors limites" pour 20 et 20.0.
+
+Cause probable
+  La condition est "NOTE_MIN <= note < NOTE_MAX" au lieu de
+  "NOTE_MIN <= note <= NOTE_MAX".
+
+Impact
+  Toute note de 20 est refusee. L'anomalie se propage a R2 (moyenne),
+  R5 (EC/UE), R6 (semestre) et R9 (rattrapage) des qu'une note de 20
+  est utilisee.
+
+Correction proposee
+  Remplacer la comparaison stricte par une comparaison inclusive :
+  if not (NOTE_MIN <= note <= NOTE_MAX): raise ValueError(...)
+
+================================================================================
+ANO-02 - Les listes vides ne sont pas refusees par moyenne_ponderee
+================================================================================
+
+Regle        : R2 - Moyenne ponderee
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/notes.py:30-40 (division ligne 40)
+Test(s)      : tests/test_r2.py::test_listes_vides_levent_valueerror[deux_listes_vides]
+               tests/test_r2.py::test_listes_vides_levent_valueerror[coefficients_vides]
+               tests/test_r2.py::test_listes_vides_levent_valueerror[notes_vides]
+
+Description
+  La regle R2 impose que les deux listes soient non vides. Aucun controle
+  n'est fait avant la division, ce qui produit une ZeroDivisionError.
+
+Reproduction
+  >>> moyenne_ponderee([], [])
+  ZeroDivisionError: division by zero
+  >>> moyenne_ponderee([10], [])
+  ZeroDivisionError: division by zero
+  >>> moyenne_ponderee([], [1])
+  ZeroDivisionError: division by zero
+
+Attendu
+  ValueError dans les trois cas.
+
+Obtenu
+  ZeroDivisionError.
+
+Cause probable
+  Absence de controle "if not notes or not coefficients" avant la boucle.
+
+Impact
+  Violation du contrat d'erreur : l'appelant qui capture ValueError ne
+  capture pas ZeroDivisionError.
+
+Correction proposee
+  Verifier que les deux listes sont non vides avant tout calcul et lever
+  une ValueError si l'une des deux est vide.
+
+================================================================================
+ANO-03 - Les listes de longueurs differentes sont tronquees silencieusement
+================================================================================
+
+Regle        : R2 - Moyenne ponderee
+Severite     : Critique
+Localisation : tp1_gestnotes/gestnotes/notes.py:33
+Test(s)      : tests/test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[plus_de_notes]
+               tests/test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[plus_de_coefficients]
+               tests/test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[notes_en_plus]
+
+Description
+  La regle R2 impose des listes de meme longueur. Le code utilise zip(),
+  qui s'arrete a la liste la plus courte : les elements en trop sont ignores
+  sans aucune erreur.
+
+Reproduction
+  >>> moyenne_ponderee([10, 12], [1])
+  10.0
+  >>> moyenne_ponderee([10], [1, 2])
+  10.0
+  >>> moyenne_ponderee([10, 12, 14], [1, 1])
+  11.0
+
+Attendu
+  ValueError dans les trois cas.
+
+Obtenu
+  Une moyenne calculee sur une partie seulement des donnees.
+
+Cause probable
+  Absence de controle len(notes) == len(coefficients).
+
+Impact
+  Resultat faux et silencieux : l'utilisateur peut croire que la moyenne
+  porte sur toutes les notes alors que certaines sont ignorees.
+
+Correction proposee
+  Comparer les longueurs avant la boucle et lever une ValueError si elles
+  diffèrent.
+
+================================================================================
+ANO-04 - Coefficients non numeriques et NaN mal geres
+================================================================================
+
+Regle        : R2 - Moyenne ponderee
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/notes.py:35
+Test(s)      : tests/test_r2.py::test_coefficient_invalide_leve_valueerror[chaine]
+               tests/test_r2.py::test_coefficient_invalide_leve_valueerror[none]
+               tests/test_r2.py::test_coefficient_invalide_leve_valueerror[nan]
+
+Description
+  Chaque coefficient doit etre strictement positif. Le code se contente de
+  comparer "coef <= 0" :
+    - une chaine ou None provoque un TypeError ;
+    - float("nan") n'est pas > 0, mais la comparaison "nan <= 0" est False,
+      donc NaN est accepte et contamine le resultat.
+
+Reproduction
+  >>> moyenne_ponderee([10], ["1"])
+  TypeError: '<=' not supported between instances of 'str' and 'int'
+  >>> moyenne_ponderee([10], [None])
+  TypeError: '<=' not supported between instances of 'NoneType' and 'int'
+  >>> moyenne_ponderee([10], [float("nan")])
+  nan
+
+Attendu
+  ValueError dans les trois cas.
+
+Obtenu
+  TypeError pour "1" et None ; nan pour NaN.
+
+Cause probable
+  Absence de controle de type et de finitude avant la comparaison.
+
+Impact
+  Contrat d'erreur non respecte et resultat NaN propage dans les moyennes.
+
+Correction proposee
+  Verifier que le coefficient est un nombre reel non booleen, fini et
+  strictement positif ; sinon lever ValueError.
+
+================================================================================
+ANO-05 - Entrees non iterables : TypeError au lieu de ValueError
+================================================================================
+
+Regle        : R2 - Moyenne ponderee
+Severite     : Mineure
+Localisation : tp1_gestnotes/gestnotes/notes.py:33
+Test(s)      : tests/test_r2.py::test_entrees_non_iterables_levent_valueerror[notes_none]
+               tests/test_r2.py::test_entrees_non_iterables_levent_valueerror[coefficients_none]
+
+Description
+  La regle R2 prevoit une ValueError "dans tous les autres cas". Avec
+  notes=None ou coefficients=None, zip() leve un TypeError.
+
+Reproduction
+  >>> moyenne_ponderee(None, [1])
+  TypeError: 'NoneType' object is not iterable
+  >>> moyenne_ponderee([10], None)
+  TypeError: 'NoneType' object is not iterable
+
+Attendu
+  ValueError.
+
+Obtenu
+  TypeError.
+
+Cause probable
+  Aucun controle prealable du type ou de l'iterabilite des entrees.
+
+Impact
+  Comportement d'erreur non conforme, mais cas limite d'utilisation.
+
+Correction proposee
+  Valider le type des entrees avant zip() et lever ValueError.
+
+================================================================================
+ANO-06 - Mention incorrecte pour une moyenne de 12
+================================================================================
+
+Regle        : R3 - Mention
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/notes.py:54
+Test(s)      : tests/test_r3.py::test_mention[12]
+
+Description
+  La regle R3 indique : "de 12 a moins de 14 : Assez bien". Le code teste
+  "moyenne <= 12", donc 12 est classe en "Passable".
+
+Reproduction
+  >>> mention(12)
+  'Passable'
+
+Attendu
+  'Assez bien'
+
+Obtenu
+  'Passable'
+
+Cause probable
+  Comparaison inclusive sur la borne basse de la tranche suivante.
+
+Impact
+  Mention erronee pour toutes les moyennes exactement egales a 12, donc
+  bulletin R8 errone pour ces etudiants.
+
+Correction proposee
+  Remplacer "if moyenne <= 12" par "if moyenne < 12".
+
+================================================================================
+ANO-07 - Le matricule accepte des caracteres apres les six chiffres
+================================================================================
+
+Regle        : R4 - Etudiant
+Severite     : Critique
+Localisation : tp1_gestnotes/gestnotes/etudiant.py:19
+Test(s)      : tests/test_r4.py::test_matricule_invalide_leve_valueerror[sept_chiffres]
+               tests/test_r4.py::test_matricule_invalide_leve_valueerror[lettre_apres]
+               tests/test_r4.py::test_matricule_invalide_leve_valueerror[espace_apres]
+               tests/test_r4.py::test_matricule_invalide_leve_valueerror[saut_de_ligne_apres]
+
+Description
+  Le matricule doit etre exactement "ETU" suivi de 6 chiffres. La regex
+  "ETU\d{6}" est utilisee avec re.match(), qui accepte un prefixe et ne
+  verifie pas la fin de la chaine.
+
+Reproduction
+  >>> Etudiant("ETU1234567", "Alice").matricule
+  'ETU1234567'
+  >>> Etudiant("ETU123456X", "Alice").matricule
+  'ETU123456X'
+  >>> Etudiant("ETU123456 ", "Alice").matricule
+  'ETU123456 '
+  >>> Etudiant("ETU123456\n", "Alice").matricule
+  'ETU123456\n'
+
+Attendu
+  ValueError pour ces quatre valeurs.
+
+Obtenu
+  Les valeurs sont acceptees.
+
+Cause probable
+  re.match() n'ancre pas la regex a la fin de la chaine.
+
+Impact
+  Des matricules invalides peuvent etre enregistres, avec un risque de
+  collision ou d'incoherence dans les traitements ulterieurs.
+
+Correction proposee
+  Utiliser re.fullmatch(r"ETU\d{6}", matricule) ou ajouter \Z a la regex.
+
+================================================================================
+ANO-08 - Un nom compose uniquement d'espaces est accepte
+================================================================================
+
+Regle        : R4 - Etudiant
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/etudiant.py:21
+Test(s)      : tests/test_r4.py::test_nom_invalide_leve_valueerror[espaces]
+               tests/test_r4.py::test_nom_invalide_leve_valueerror[tabulation]
+               tests/test_r4.py::test_nom_invalide_leve_valueerror[saut_de_ligne]
+               tests/test_r4.py::test_nom_invalide_leve_valueerror[espaces_mixtes]
+
+Description
+  Le nom ne peut etre ni vide ni compose uniquement d'espaces. Le code teste
+  "nom == ''" avant de faire nom.strip(), donc une chaine d'espaces passe la
+  validation puis est stockee sous forme de chaine vide.
+
+Reproduction
+  >>> Etudiant("ETU123456", "   ").nom
+  ''
+  >>> Etudiant("ETU123456", "\t").nom
+  ''
+  >>> Etudiant("ETU123456", " \t\n ").nom
+  ''
+
+Attendu
+  ValueError pour ces quatre valeurs.
+
+Obtenu
+  L'etudiant est cree avec un nom vide.
+
+Cause probable
+  Le controle d'emptiness est fait avant le nettoyage des espaces.
+
+Impact
+  Etudiants sans nom reel dans la base, bulletins et classements avec un
+  nom vide.
+
+Correction proposee
+  Calculer "nom = nom.strip()" puis verifier "if not nom: raise ValueError".
+  Enregistrer la valeur nettoyee.
+
+================================================================================
+ANO-09 - Une note de 5 est traitee comme eliminatoire
+================================================================================
+
+Regle        : R5 - Unite d'enseignement
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/ue.py:45
+Test(s)      : tests/test_r5.py::test_note_de_5_nest_pas_eliminatoire
+
+Description
+  La regle R5 precise qu'une note est eliminatoire si elle est strictement
+  inferieure a 5. Le code utilise "<=", donc 5 est aussi eliminatoire.
+
+Reproduction
+  >>> ue = UE("UE1", 6, [EC("A", 1, 5), EC("B", 1, 15)])
+  >>> ue.moyenne()
+  10.0
+  >>> ue.a_note_eliminatoire()
+  True
+  >>> ue.est_validee()
+  False
+
+Attendu
+  a_note_eliminatoire() renvoie False et est_validee() renvoie True
+  (moyenne 10, aucune note strictement sous 5).
+
+Obtenu
+  a_note_eliminatoire() renvoie True et est_validee() renvoie False.
+
+Cause probable
+  Comparaison "ec.note <= NOTE_ELIMINATOIRE" au lieu de "<".
+
+Impact
+  Une UE valide est declaree non validee, ce qui peut invalider le semestre
+  et retirer des credits a l'etudiant.
+
+Correction proposee
+  Remplacer "<=" par "<" dans a_note_eliminatoire().
+
+================================================================================
+ANO-10 - Les ex aequo n'ont pas le meme rang dans le classement
+================================================================================
+
+Regle        : R7 - Classement
+Severite     : Majeure
+Localisation : tp1_gestnotes/gestnotes/bulletin.py:19
+Test(s)      : tests/test_r7.py::test_classement_ex_aequo_et_rang_suivant_saute
+               tests/test_r7.py::test_classement_trois_ex_aequo
+               tests/test_r7.py::test_classement_ex_aequo_en_tete
+
+Description
+  Les etudiants ayant la meme moyenne doivent avoir le meme rang, et le rang
+  suivant doit etre saute. Le code attribue le rang i+1 a chaque element trie,
+  sans tenir compte des egalites.
+
+Reproduction
+  >>> classement([("A", 15), ("B", 12), ("C", 12), ("D", 10)])
+  [(1, "A", 15), (2, "B", 12), (3, "C", 12), (4, "D", 10)]
+
+Attendu
+  Rangs : A=1, B=2, C=2, D=4.
+  Sortie : [(1, "A", 15), (2, "B", 12), (2, "C", 12), (4, "D", 10)]
+  (l'ordre entre B et C peut varier, mais leurs rangs doivent etre egaux).
+
+Obtenu
+  Rangs 1, 2, 3, 4.
+
+Cause probable
+  Le rang est calcule comme l'indice de boucle + 1, sans memoriser la
+  moyenne precedente.
+
+Impact
+  Classement injuste : les ex aequo sont departages arbitrairement.
+
+Correction proposee
+  Parcourir les elements tries en memorisant la moyenne precedente :
+  le rang augmente de la position courante (rang = i + 1) a chaque nouvelle
+  moyenne, sinon le rang precedent est reutilise.
+
+--------------------------------------------------------------------------------
+3. REGLES SANS ANOMALIE DETECTEE
+--------------------------------------------------------------------------------
+
+R6 - Semestre
+  8 tests passent : moyenne ponderee par les credits, validation avec seuil
+  de 10 et aucune UE sous 8, credits obtenus (totalite si valide, sinon
+  somme des UE validees). Aucun defaut detecte dans le perimetre teste.
+
+R8 - Bulletin
+  5 tests passent : contenu (matricule, nom, moyenne, mention, decision),
+  publication avec email (un seul appel a envoyer) et absence d'email
+  (aucun envoi, retour False). Aucun defaut detecte dans le perimetre teste.
+
+R9 - Rattrapage (bonus TDD)
+  17 tests passent : conservation de la note S1 sans rattrapage, meilleure
+  des deux notes, refus si S1 >= 10, validation des deux notes par R1.
+  L'implementation a ete realisee en TDD avec un commit rouge et un commit
+  vert par cycle, puis une refactorisation.
+
+Remarque importante sur R9
+  R9 appelle valider_note() et herite donc de ANO-01 : une note de 20 est
+  encore refusee. Les tests R9 evitent volontairement la valeur 20 pour ne
+  pas melanger ce defaut R1 avec la fonctionnalite R9. Une fois ANO-01
+  corrigee, ajouter un test de borne R9 avec 20.
+
+--------------------------------------------------------------------------------
+4. LIMITES ET REMARQUES
+--------------------------------------------------------------------------------
+
+- Les 27 echecs sont attendus : le code de gestnotes/ n'a pas ete modifie
+  pendant la campagne de tests (sauf rattrapage.py, ajoute en TDD pour R9).
+- ANO-01 est une cause racine qui explique aussi l'echec de
+  test_moyenne_ponderee_accepte_une_note_de_20. Elle n'est comptee qu'une
+  fois dans les 10 anomalies.
+- Les tests R6 et R8 utilisent des objets reels et, pour R8, des doublures
+  simples pour isoler la publication email.
+- Les tests ne couvrent pas les performances, la concurrence, la persistance
+  ni la validation des adresses email (non demandee par le cahier des charges).
+- Les valeurs NaN et les types non numeriques sont traites comme des donnees
+  invalides, conformement a l'exigence "dans tous les autres cas : ValueError".
+
+--------------------------------------------------------------------------------
+5. CONCLUSION
+--------------------------------------------------------------------------------
+
+La campagne a permis d'identifier 10 anomalies, dont 3 critiques :
+  - ANO-01 : la note 20 est refusee ;
+  - ANO-03 : des listes de longueurs differentes produisent une moyenne fausse
+    sans erreur ;
+  - ANO-07 : des matricules invalides sont acceptes.
+
+Les priorites de correction sont donc ANO-01, ANO-03 et ANO-07, puis ANO-02,
+ANO-04, ANO-06, ANO-08, ANO-09 et ANO-10. ANO-05 est une amelioration de
+robustesse. R6, R8 et R9 sont conformes au perimetre teste.
+
+--------------------------------------------------------------------------------
+ANNEXE A - CORRESPONDANCE TESTS / ANOMALIES
+--------------------------------------------------------------------------------
+
+ANO-01 (3 tests)
+  test_r1.py::test_note_valide_est_renvoyee_telle_quelle[vingt]
+  test_r1.py::test_note_valide_est_renvoyee_telle_quelle[vingt_decimal]
+  test_r2.py::test_moyenne_ponderee_accepte_une_note_de_20
+
+ANO-02 (3 tests)
+  test_r2.py::test_listes_vides_levent_valueerror[deux_listes_vides]
+  test_r2.py::test_listes_vides_levent_valueerror[coefficients_vides]
+  test_r2.py::test_listes_vides_levent_valueerror[notes_vides]
+
+ANO-03 (3 tests)
+  test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[plus_de_notes]
+  test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[plus_de_coefficients]
+  test_r2.py::test_listes_de_longueurs_differentes_levent_valueerror[notes_en_plus]
+
+ANO-04 (3 tests)
+  test_r2.py::test_coefficient_invalide_leve_valueerror[chaine]
+  test_r2.py::test_coefficient_invalide_leve_valueerror[none]
+  test_r2.py::test_coefficient_invalide_leve_valueerror[nan]
+
+ANO-05 (2 tests)
+  test_r2.py::test_entrees_non_iterables_levent_valueerror[notes_none]
+  test_r2.py::test_entrees_non_iterables_levent_valueerror[coefficients_none]
+
+ANO-06 (1 test)
+  test_r3.py::test_mention[12]
+
+ANO-07 (4 tests)
+  test_r4.py::test_matricule_invalide_leve_valueerror[sept_chiffres]
+  test_r4.py::test_matricule_invalide_leve_valueerror[lettre_apres]
+  test_r4.py::test_matricule_invalide_leve_valueerror[espace_apres]
+  test_r4.py::test_matricule_invalide_leve_valueerror[saut_de_ligne_apres]
+
+ANO-08 (4 tests)
+  test_r4.py::test_nom_invalide_leve_valueerror[espaces]
+  test_r4.py::test_nom_invalide_leve_valueerror[tabulation]
+  test_r4.py::test_nom_invalide_leve_valueerror[saut_de_ligne]
+  test_r4.py::test_nom_invalide_leve_valueerror[espaces_mixtes]
+
+ANO-09 (1 test)
+  test_r5.py::test_note_de_5_nest_pas_eliminatoire
+
+ANO-10 (3 tests)
+  test_r7.py::test_classement_ex_aequo_et_rang_suivant_saute
+  test_r7.py::test_classement_trois_ex_aequo
+  test_r7.py::test_classement_ex_aequo_en_tete
+
+================================================================================
+Fin du rapport
+================================================================================

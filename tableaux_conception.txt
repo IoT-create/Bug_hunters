@@ -1,0 +1,280 @@
+﻿================================================================================
+TABLEAUX DE CONCEPTION DES TESTS - PROJET GESTNOTES
+UE INF1327 - TP1 Tests unitaires
+================================================================================
+
+Date            : 12/12/2026
+Version testee  : commit a4fb5dc
+Environnement   : Python 3.13.0, pytest 9.2.0
+
+Legende
+  OK  : le resultat obtenu est conforme au resultat attendu.
+  KO  : le resultat obtenu diverge de l'attendu ; l'anomalie est referencee.
+  VE  : ValueError.
+  Les identifiants ANO-xx renvoient au fichier rapport_anomalies.txt.
+  [espace] designe un caractere espace ; [NL] un saut de ligne ; [TAB] une tabulation.
+  Les listes de notes et de coefficients sont notees [notes] / [coefficients].
+
+--------------------------------------------------------------------------------
+1. R1 - VALIDATION D'UNE NOTE (tests/test_r1.py, 24 tests)
+--------------------------------------------------------------------------------
+
+  ID      Entree              Resultat attendu   Resultat obtenu    Statut  Anomalie
+  ------  ------------------  -----------------  -----------------  ------  --------
+  R1-01   0                   0                  0                  OK      -
+  R1-02   20                  20                 VE                 KO      ANO-01
+  R1-03   12                  12                 12                 OK      -
+  R1-04   7                   7                  7                  OK      -
+  R1-05   0.0                 0.0                0.0                OK      -
+  R1-06   20.0                20.0               VE                 KO      ANO-01
+  R1-07   7.5                 7.5                7.5                OK      -
+  R1-08   19.99               19.99              19.99              OK      -
+  R1-09   -0.01               VE                 VE                 OK      -
+  R1-10   -1                  VE                 VE                 OK      -
+  R1-11   -20                 VE                 VE                 OK      -
+  R1-12   20.01               VE                 VE                 OK      -
+  R1-13   21                  VE                 VE                 OK      -
+  R1-14   100                 VE                 VE                 OK      -
+  R1-15   None                VE                 VE                 OK      -
+  R1-16   ""                  VE                 VE                 OK      -
+  R1-17   "12"                VE                 VE                 OK      -
+  R1-18   "0"                 VE                 VE                 OK      -
+  R1-19   [12]                VE                 VE                 OK      -
+  R1-20   (12,)               VE                 VE                 OK      -
+  R1-21   {"note": 12}        VE                 VE                 OK      -
+  R1-22   True                VE                 VE                 OK      -
+  R1-23   False               VE                 VE                 OK      -
+  R1-24   12 + 0j             VE                 VE                 OK      -
+
+--------------------------------------------------------------------------------
+2. R2 - MOYENNE PONDEREE (tests/test_r2.py, 24 tests)
+--------------------------------------------------------------------------------
+
+  ID      Entree                         Attendu       Obtenu          Statut  Anomalie
+  ------  -----------------------------  ------------  --------------  ------  --------
+  R2-01   [10,14] / [1,1]                12.0          12.0            OK      -
+  R2-02   [0,18] / [3,1]                 4.5           4.5             OK      -
+  R2-03   [10,18] / [1,2]                15.33         15.33           OK      -
+  R2-04   [12,8] / [1.5,0.5]             11.0          11.0            OK      -
+  R2-05   [20,10] / [1,1]                15.0          VE              KO      ANO-01
+  R2-06   [] / []                        VE            ZeroDivision    KO      ANO-02
+  R2-07   [10] / []                      VE            ZeroDivision    KO      ANO-02
+  R2-08   [] / [1]                       VE            ZeroDivision    KO      ANO-02
+  R2-09   [10,12] / [1]                 VE            10.0            KO      ANO-03
+  R2-10   [10] / [1,2]                   VE            10.0            KO      ANO-03
+  R2-11   [10,12,14] / [1,1]             VE            11.0            KO      ANO-03
+  R2-12   [10] / [0]                     VE            VE              OK      -
+  R2-13   [10] / [-1]                    VE            VE              OK      -
+  R2-14   [10] / [-0.5]                  VE            VE              OK      -
+  R2-15   [10] / ["1"]                   VE            TypeError       KO      ANO-04
+  R2-16   [10] / [None]                  VE            TypeError       KO      ANO-04
+  R2-17   [10] / [nan]                   VE            nan             KO      ANO-04
+  R2-18   [-1] / [1]                     VE            VE              OK      -
+  R2-19   [21] / [1]                     VE            VE              OK      -
+  R2-20   ["10"] / [1]                   VE            VE              OK      -
+  R2-21   [None] / [1]                   VE            VE              OK      -
+  R2-22   [True] / [1]                   VE            VE              OK      -
+  R2-23   None / [1]                     VE            TypeError       KO      ANO-05
+  R2-24   [10] / None                    VE            TypeError       KO      ANO-05
+
+  Note : R2-05 echoue a cause de ANO-01 ; l'anomalie n'est comptee qu'une fois.
+
+--------------------------------------------------------------------------------
+3. R3 - MENTION (tests/test_r3.py, 10 tests)
+--------------------------------------------------------------------------------
+
+  ID      Moyenne   Attendu          Obtenu       Statut  Anomalie
+  ------  --------  ---------------  -----------  ------  --------
+  R3-01   0         Ajourne          Ajourne      OK      -
+  R3-02   9.99      Ajourne          Ajourne      OK      -
+  R3-03   10        Passable         Passable     OK      -
+  R3-04   11.99     Passable         Passable     OK      -
+  R3-05   12        Assez bien       Passable     KO      ANO-06
+  R3-06   13.99     Assez bien       Assez bien   OK      -
+  R3-07   14        Bien             Bien         OK      -
+  R3-08   15.99     Bien             Bien         OK      -
+  R3-09   16        Tres bien        Tres bien    OK      -
+  R3-10   20        Tres bien        Tres bien    OK      -
+
+--------------------------------------------------------------------------------
+4. R4 - ETUDIANT (tests/test_r4.py, 25 tests)
+--------------------------------------------------------------------------------
+
+4.1 Matricule et email
+
+  ID      Entree                         Attendu                    Obtenu                     Statut  Anomalie
+  ------  -----------------------------  -------------------------  -------------------------  ------  --------
+  R4-M01  ETU123456 / Alice              accepte                    accepte                    OK      -
+  R4-M02  ETU000000 / Alice              accepte                    accepte                    OK      -
+  R4-M03  ETU999999 / Alice              accepte                    accepte                    OK      -
+  R4-M04  email None puis adresse        None puis adresse          None puis adresse          OK      -
+  R4-M05  ETU12345 / Alice               VE                         VE                         OK      -
+  R4-M06  ETU1234567 / Alice             VE                         accepte                    KO      ANO-07
+  R4-M07  ETU123456X / Alice             VE                         accepte                    KO      ANO-07
+  R4-M08  "ETU123456 " / Alice           VE                         accepte                    KO      ANO-07
+  R4-M09  " ETU123456" / Alice           VE                         VE                         OK      -
+  R4-M10  "ETU123456[NL]" / Alice        VE                         accepte                    KO      ANO-07
+  R4-M11  etu123456 / Alice              VE                         VE                         OK      -
+  R4-M12  ETU12345A / Alice              VE                         VE                         OK      -
+  R4-M13  ABC123456 / Alice              VE                         VE                         OK      -
+  R4-M14  "" / Alice                     VE                         VE                         OK      -
+  R4-M15  None / Alice                   VE                         VE                         OK      -
+  R4-M16  123456 / Alice                 VE                         VE                         OK      -
+
+4.2 Nom
+
+  ID      Entree           Attendu      Obtenu       Statut  Anomalie
+  ------  ---------------  -----------  -----------  ------  --------
+  R4-N01  "  Alice  "      "Alice"      "Alice"      OK      -
+  R4-N02  "[TAB]Alice[NL]" "Alice"      "Alice"      OK      -
+  R4-N03  ""               VE           VE           OK      -
+  R4-N04  "   "            VE           accepte ("") KO      ANO-08
+  R4-N05  "[TAB]"          VE           accepte ("") KO      ANO-08
+  R4-N06  "[NL]"           VE           accepte ("") KO      ANO-08
+  R4-N07  " [TAB][NL] "    VE           accepte ("") KO      ANO-08
+  R4-N08  None             VE           VE           OK      -
+  R4-N09  123              VE           VE           OK      -
+
+--------------------------------------------------------------------------------
+5. R5 - EC ET UE (tests/test_r5.py, 17 tests)
+--------------------------------------------------------------------------------
+
+  ID      Cas                                      Attendu              Obtenu                    Statut  Anomalie
+  ------  ---------------------------------------  -------------------  ------------------------  ------  --------
+  R5-01   8 (coef 1) + 12 (coef 3)                11.0                 11.0                      OK      -
+  R5-02   notes 10 + 10                            UE validee           UE validee                OK      -
+  R5-03   notes 9 + 10                             UE non validee       UE non validee            OK      -
+  R5-04   notes 5 + 15, moyenne 10                 UE validee           eliminatoire, invalide    KO      ANO-09
+  R5-05   notes 4 + 16, moyenne 10                 UE non validee       UE non validee            OK      -
+  R5-06   credits 0                                VE                   VE                        OK      -
+  R5-07   credits -1                               VE                   VE                        OK      -
+  R5-08   credits -0.5                             VE                   VE                        OK      -
+  R5-09   coefficient 0                            VE                   VE                        OK      -
+  R5-10   coefficient -1                           VE                   VE                        OK      -
+  R5-11   coefficient -0.5                         VE                   VE                        OK      -
+  R5-12   UE sans EC                               VE                   VE                        OK      -
+  R5-13   note EC -1                               VE                   VE                        OK      -
+  R5-14   note EC 21                               VE                   VE                        OK      -
+  R5-15   note EC "10"                             VE                   VE                        OK      -
+  R5-16   note EC None                             VE                   VE                        OK      -
+  R5-17   note EC True                             VE                   VE                        OK      -
+
+--------------------------------------------------------------------------------
+6. R6 - SEMESTRE (tests/test_r6.py, 8 tests)
+--------------------------------------------------------------------------------
+
+  ID      Cas                                              Attendu                    Obtenu                     Statut
+  ------  -----------------------------------------------  -------------------------  -------------------------  ------
+  R6-01   UE1 10 (6 credits) + UE2 16 (3 credits)         moyenne 12.0               moyenne 12.0               OK
+  R6-02   UE1 10 (6) + UE2 10 (4)                          moyenne 10.0, valide      moyenne 10.0, valide      OK
+  R6-03   UE1 10 (1) + UE2 8 (1)                           moyenne 9.0, invalide     moyenne 9.0, invalide     OK
+  R6-04   UE1 15 (6) + UE2 7 (4)                           moyenne 11.8, invalide    moyenne 11.8, invalide    OK
+  R6-05   UE1 12 (1) + UE2 8 (1)                           moyenne 10.0, valide      moyenne 10.0, valide      OK
+  R6-06   UE1 12 (6) + UE2 8 (3), semestre valide           credits 9                  credits 9                  OK
+  R6-07   UE1 15 (6) + UE2 7 (4), semestre invalide         credits 6                  credits 6                  OK
+  R6-08   UE1 10 (1) + UE2 8 (1), semestre invalide         credits 1                  credits 1                  OK
+
+--------------------------------------------------------------------------------
+7. R7 - CLASSEMENT (tests/test_r7.py, 5 tests)
+--------------------------------------------------------------------------------
+
+  ID      Entree                                  Attendu                         Obtenu                         Statut  Anomalie
+  ------  --------------------------------------  ------------------------------  -----------------------------  ------  --------
+  R7-01   []                                      []                              []                             OK      -
+  R7-02   [10,15,12]                              [15,12,10], rangs 1,2,3          [15,12,10], rangs 1,2,3        OK      -
+  R7-03   [15,12,12,10]                           rangs 1,2,2,4                   rangs 1,2,3,4                  KO      ANO-10
+  R7-04   [15,12,12,12,10]                        rangs 1,2,2,2,5                 rangs 1,2,3,4,5                KO      ANO-10
+  R7-05   [15,15,10]                              rangs 1,1,3                     rangs 1,2,3                    KO      ANO-10
+
+  Note : pour R7-03 a R7-05, l'ordre des ex aequo n'est pas impose par le sujet ;
+  seuls les rangs sont verifies.
+
+--------------------------------------------------------------------------------
+8. R8 - BULLETIN (tests/test_r8.py, 5 tests)
+--------------------------------------------------------------------------------
+
+  ID      Cas                                      Attendu                                      Obtenu                                      Statut
+  ------  ---------------------------------------  -------------------------------------------  ------------------------------------------  ------
+  R8-01   semestre 14.5, valide                    mention Bien, decision Valide                mention Bien, decision Valide               OK
+  R8-02   semestre 9.75, non valide                mention Ajourne, decision Non valide        mention Ajourne, decision Non valide         OK
+  R8-03   objets reels, moyenne 14                  matricule, nom, 14.0, Bien, Valide           matricule, nom, 14.0, Bien, Valide          OK
+  R8-04   etudiant sans email                      publier renvoie False, aucun appel            publier renvoie False, aucun appel           OK
+  R8-05   etudiant avec email                      publier renvoie True, un appel a envoyer      publier renvoie True, un appel a envoyer     OK
+
+--------------------------------------------------------------------------------
+9. R9 - RATTRAPAGE (tests/test_r9.py, 17 tests, TDD)
+--------------------------------------------------------------------------------
+
+  ID      note_s1   note_r   Attendu      Obtenu       Statut
+  ------  --------  -------  -----------  -----------  ------
+  R9-01   8         None     8            8            OK
+  R9-02   12        None     12           12           OK
+  R9-03   8         12       12           12           OK
+  R9-04   8         5        8            8            OK
+  R9-05   9.99      12       12           12           OK
+  R9-06   10        12       VE           VE           OK
+  R9-07   12        12       VE           VE           OK
+  R9-08   19.99     12       VE           VE           OK
+  R9-09   -1        None     VE           VE           OK
+  R9-10   21        None     VE           VE           OK
+  R9-11   "10"      None     VE           VE           OK
+  R9-12   None      None     VE           VE           OK
+  R9-13   True      None     VE           VE           OK
+  R9-14   8         -1       VE           VE           OK
+  R9-15   8         21       VE           VE           OK
+  R9-16   8         "10"     VE           VE           OK
+  R9-17   8         True     VE           VE           OK
+
+  Remarque : R9-02 utilise 12 (et non 20) car ANO-01 ferait echouer la
+  validation R1. Un test de borne a 20 sera ajoute apres correction de ANO-01.
+
+--------------------------------------------------------------------------------
+10. SYNTHESE PAR REGLE
+--------------------------------------------------------------------------------
+
+  Regle  Fichier de test       Tests  OK   KO   Anomalies
+  -----  --------------------  -----  ---  ---  ---------------------------
+  R1     tests/test_r1.py        24   22    2  ANO-01
+  R2     tests/test_r2.py        24   12   12  ANO-01 a ANO-05
+  R3     tests/test_r3.py        10    9    1  ANO-06
+  R4     tests/test_r4.py        25   17    8  ANO-07, ANO-08
+  R5     tests/test_r5.py        17   16    1  ANO-09
+  R6     tests/test_r6.py         8    8    0  -
+  R7     tests/test_r7.py         5    2    3  ANO-10
+  R8     tests/test_r8.py         5    5    0  -
+  R9     tests/test_r9.py        17   17    0  -
+  Exemple tests/test_exemple.py  2    2    0  -
+  -----  --------------------  -----  ---  ---  ---------------------------
+  TOTAL                          137  110   27  10 anomalies
+
+  Detail des 12 echecs R2 :
+    - 1 echec du a ANO-01 (note 20) ;
+    - 3 echecs du a ANO-02 (listes vides) ;
+    - 3 echecs du a ANO-03 (longueurs differentes) ;
+    - 3 echecs du a ANO-04 (coefficient "1", None, nan) ;
+    - 2 echecs du a ANO-05 (notes None, coefficients None).
+
+--------------------------------------------------------------------------------
+11. COUVERTURE FONCTIONNELLE
+--------------------------------------------------------------------------------
+
+  - R1 : classes d'equivalence (entier, decimal, texte, None, booleen, liste,
+    tuple, dictionnaire, complexe) et valeurs limites 0, 20, -0.01, 20.01.
+  - R2 : moyenne nominale, ponderation, arrondi, coefficients decimaux,
+    listes vides, longueurs differentes, coefficients invalides, entrees None.
+  - R3 : toutes les bornes de mentions (0, 9.99, 10, 11.99, 12, 13.99, 14,
+    15.99, 16, 20).
+  - R4 : matricules valides et invalides (longueur, prefixe, suffixe, casse,
+    espaces, saut de ligne), noms vides ou en espaces, nettoyage du nom, email.
+  - R5 : moyenne ponderee des EC, seuil 10, note eliminatoire 5 et 4,
+    coefficients et credits non positifs, UE sans EC, notes invalides.
+  - R6 : moyenne ponderee par credits, seuils 10 et 8, credits obtenus.
+  - R7 : liste vide, tri decroissant, ex aequo simples, triples, en tete.
+  - R8 : contenu valide et non valide, objets reels, publication avec et sans
+    email.
+  - R9 : sans rattrapage, meilleure note, refus si S1 >= 10, notes invalides ;
+    implementation realisee en TDD (17 tests verts).
+
+================================================================================
+Fin des tableaux de conception
+================================================================================
