@@ -10,4 +10,6 @@ def note_apres_rattrapage(note_s1, note_r=None):
     """Renvoie la note retenue apres l'eventuel rattrapage (R9)."""
     if note_r is None:
         return note_s1
+    if note_s1 >= SEUIL_RATTRAPAGE:
+        raise ValueError("Seul un etudiant sous 10 en session 1 peut passer le rattrapage")
     return max(note_s1, note_r)
