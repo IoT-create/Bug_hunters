@@ -1,0 +1,32 @@
+﻿Historique TDD - R9 Rattrapage
+==============================
+
+Cycle 1 - Sans note de rattrapage
+  Rouge : test_sans_note_de_rattrapage_conserve_la_note_de_session_1
+  Vert  : la fonction renvoie note_s1
+  Commits : test(R9) ... (rouge) / feat(R9) ... (vert)
+
+Cycle 2 - Meilleure des deux notes
+  Rouge : test_la_meilleure_des_deux_notes_est_retenue
+  Vert  : max(note_s1, note_r)
+  Commits : test(R9) ... (rouge) / feat(R9) ... (vert)
+
+Cycle 3 - Refus si la session 1 est deja validee
+  Rouge : test_rattrapage_refuse_si_session_1_deja_validee
+  Vert  : ValueError si note_s1 >= 10
+  Commits : test(R9) ... (rouge) / feat(R9) ... (vert)
+
+Cycle 4 - Validation de la note de session 1
+  Rouge : test_note_session_1_invalide_leve_valueerror
+  Vert  : valider_note(note_s1)
+  Commits : test(R9) ... (rouge) / feat(R9) ... (vert)
+
+Cycle 5 - Validation de la note de rattrapage
+  Rouge : test_note_rattrapage_invalide_leve_valueerror
+  Vert  : valider_note(note_r)
+  Commits : test(R9) ... (rouge) / feat(R9) ... (vert)
+
+Refactorisation
+  - docstrings completees
+  - constante SEUIL_RATTRAPAGE conservee
+  - suite R9 : 17 tests verts
