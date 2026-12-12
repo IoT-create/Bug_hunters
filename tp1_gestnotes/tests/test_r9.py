@@ -32,3 +32,13 @@ def test_rattrapage_refuse_si_session_1_deja_validee(note_s1):
 def test_note_session_1_invalide_leve_valueerror(note_s1):
     with pytest.raises(ValueError):
         note_apres_rattrapage(note_s1)
+
+
+@pytest.mark.parametrize(
+    "note_r",
+    [-1, 21, "10", True],
+    ids=["negative", "trop_grande", "chaine", "bool"],
+)
+def test_note_rattrapage_invalide_leve_valueerror(note_r):
+    with pytest.raises(ValueError):
+        note_apres_rattrapage(8, note_r)
