@@ -22,3 +22,13 @@ def test_la_meilleure_des_deux_notes_est_retenue(note_s1, note_r, attendu):
 def test_rattrapage_refuse_si_session_1_deja_validee(note_s1):
     with pytest.raises(ValueError):
         note_apres_rattrapage(note_s1, 12)
+
+
+@pytest.mark.parametrize(
+    "note_s1",
+    [-1, 21, "10", None, True],
+    ids=["negative", "trop_grande", "chaine", "none", "bool"],
+)
+def test_note_session_1_invalide_leve_valueerror(note_s1):
+    with pytest.raises(ValueError):
+        note_apres_rattrapage(note_s1)
